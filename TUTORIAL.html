@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orbital Android — Build Tutorial</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+  :root {
+    --bg: #060914; --bg2: #0a0e27; --blue: #00d4ff; --violet: #a855f7;
+    --cyan: #7dd3fc; --pink: #f472b6; --green: #34d399;
+    --card: rgba(15,23,42,0.7); --border: rgba(100,200,255,0.15);
+    --text: #e8edf5; --text2: #b7bdc8; --text3: #949aab;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Space Grotesk', sans-serif; min-height: 100vh; }
+  .stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .star { position: absolute; border-radius: 50%; background: white; animation: twinkle var(--dur, 3s) infinite alternate; }
+  @keyframes twinkle { from { opacity: var(--lo, 0.1); } to { opacity: var(--hi, 0.7); } }
+  .page { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 40px 24px 80px; }
+  header { text-align: center; padding: 60px 0 50px; }
+  .logo { display: inline-block; font-size: 48px; font-weight: 900; letter-spacing: 8px;
+    background: linear-gradient(90deg, var(--blue), var(--cyan), var(--violet));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 12px; }
+  .tagline { font-size: 16px; color: var(--text3); margin-bottom: 8px; }
+  .badge { display: inline-block; padding: 4px 14px; border-radius: 100px; border: 1px solid rgba(52,211,153,0.3);
+    background: rgba(52,211,153,0.08); font-size: 11px; font-weight: 700; color: var(--green); letter-spacing: 1px; }
+  .toc { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 28px; margin-bottom: 40px; }
+  .toc h2 { font-size: 14px; font-weight: 700; color: var(--blue); letter-spacing: 2px; margin-bottom: 16px; }
+  .toc-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .toc-item { display: flex; align-items: center; gap: 10; color: var(--text2); font-size: 14px; text-decoration: none;
+    padding: 8px 12px; border-radius: 10px; transition: background 0.2s; }
+  .toc-item:hover { background: rgba(0,212,255,0.08); color: var(--blue); }
+  .toc-num { width: 24px; height: 24px; border-radius: 50%; background: rgba(0,212,255,0.15); border: 1px solid rgba(0,212,255,0.3);
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--blue); flex-shrink: 0; }
+  .section { margin-bottom: 48px; }
+  .section-header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .section-num { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 900; flex-shrink: 0; }
+  .section-title { font-size: 22px; font-weight: 700; }
+  .step { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 14px; }
+  .step-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .step-body { font-size: 14px; color: var(--text2); line-height: 1.7; }
+  pre { background: #0d1117; border: 1px solid rgba(100,200,255,0.12); border-radius: 12px; padding: 18px; overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.6; margin: 12px 0; }
+  code { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: rgba(0,212,255,0.1);
+    padding: 2px 6px; border-radius: 5px; color: var(--cyan); }
+  .note { background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.2); border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
+  .note-icon { font-size: 16px; margin-right: 8px; }
+  .warn { background: rgba(255,214,51,0.06); border: 1px solid rgba(255,214,51,0.2); border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
+  .success { background: rgba(52,211,153,0.06); border: 1px solid rgba(52,211,153,0.2); border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
+  .file-tree { background: #0d1117; border: 1px solid var(--border); border-radius: 12px; padding: 18px; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.8; }
+  .ft-dir { color: var(--cyan); } .ft-file { color: var(--text2); } .ft-comment { color: var(--text3); font-style: italic; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 100px; font-size: 11px; font-weight: 700; }
+  .pill-blue { background: rgba(0,212,255,0.12); border: 1px solid rgba(0,212,255,0.25); color: var(--blue); }
+  .pill-violet { background: rgba(168,85,247,0.12); border: 1px solid rgba(168,85,247,0.25); color: var(--violet); }
+  .pill-green { background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.25); color: var(--green); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+  .feat-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+  .feat-icon { font-size: 24px; margin-bottom: 8px; }
+  .feat-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .feat-desc { font-size: 12px; color: var(--text3); line-height: 1.5; }
+  .final-box { background: linear-gradient(135deg, rgba(0,212,255,0.08), rgba(168,85,247,0.08));
+    border: 1px solid rgba(0,212,255,0.2); border-radius: 20px; padding: 32px; text-align: center; margin-top: 40px; }
+  .final-emoji { font-size: 52px; margin-bottom: 12px; }
+  .final-title { font-size: 24px; font-weight: 900; margin-bottom: 8px;
+    background: linear-gradient(90deg, var(--blue), var(--violet)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .troubleshoot { background: rgba(239,68,68,0.05); border: 1px solid rgba(239,68,68,0.15); border-radius: 14px; padding: 16px; margin: 10px 0; }
+  .ts-error { font-size: 13px; font-family: 'JetBrains Mono', monospace; color: #ef4444; margin-bottom: 6px; }
+  .ts-fix { font-size: 13px; color: var(--text2); }
+  a { color: var(--blue); }
+  @media (max-width: 600px) { .toc-list, .two-col { grid-template-columns: 1fr; } .logo { font-size: 32px; } }
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<div class="page">
+
+<header>
+  <div class="logo">ORBITAL</div>
+  <div style="margin-bottom:16px">🤖 Android</div>
+  <p class="tagline">Complete build guide — Expo + React Native → APK</p>
+  <span class="badge">STEP-BY-STEP TUTORIAL</span>
+</header>
+
+<div class="toc">
+  <h2>📋 TABLE OF CONTENTS</h2>
+  <div class="toc-list">
+    <a class="toc-item" href="#s1"><span class="toc-num">1</span> What You're Building</a>
+    <a class="toc-item" href="#s2"><span class="toc-num">2</span> Prerequisites</a>
+    <a class="toc-item" href="#s3"><span class="toc-num">3</span> Project Setup</a>
+    <a class="toc-item" href="#s4"><span class="toc-num">4</span> Install Dependencies</a>
+    <a class="toc-item" href="#s5"><span class="toc-num">5</span> Expo Account & EAS</a>
+    <a class="toc-item" href="#s6"><span class="toc-num">6</span> Build the APK</a>
+    <a class="toc-item" href="#s7"><span class="toc-num">7</span> Install on Phone</a>
+    <a class="toc-item" href="#s8"><span class="toc-num">8</span> Troubleshooting</a>
+  </div>
+</div>
+
+<!-- SECTION 1 -->
+<div class="section" id="s1">
+  <div class="section-header">
+    <div class="section-num" style="background:rgba(0,212,255,0.15);color:var(--blue)">1</div>
+    <div>
+      <div class="section-title">🌌 What You're Building</div>
+      <div style="font-size:13px;color:var(--text3)">5-screen space intelligence app with live data</div>
+    </div>
+  </div>
+  <p class="step-body" style="margin-bottom:16px">
+    This is a full Android port of the Orbital iOS app — identical design tokens, glassmorphism UI, live APIs, and all 5 screens. Built with <strong style="color:var(--blue)">Expo SDK 51</strong> and <strong style="color:var(--violet)">React Native 0.74</strong>.
+  </p>
+  <div class="two-col">
+    <div class="feat-card"><div class="feat-icon">🏠</div><div class="feat-title">Home Dashboard</div><div class="feat-desc">Live satellite counter with count-up animation, orbit breakdown bars, next launch countdown, recent activity feed</div></div>
+    <div class="feat-card"><div class="feat-icon">🚀</div><div class="feat-title">Launch Tracker</div><div class="feat-desc">Live launches via Launch Library 2 API, T− countdown timers, detail sheet with mission info, favorites</div></div>
+    <div class="feat-card"><div class="feat-icon">🛰️</div><div class="feat-title">Satellite Explorer</div><div class="feat-desc">12 sample satellites + CelesTrak live count, search, orbit/country filters, detail sheet</div></div>
+    <div class="feat-card"><div class="feat-icon">🛸</div><div class="feat-title">ISS Sky Map</div><div class="feat-desc">Real-time ISS position from wheretheiss.at, updated every 5s, live lat/lon/alt/speed stats</div></div>
+    <div class="feat-card"><div class="feat-icon">👤</div><div class="feat-title">Profile</div><div class="feat-desc">Favorites list, launch alert toggle (persisted to AsyncStorage), app settings, version info</div></div>
+    <div class="feat-card"><div class="feat-icon">✨</div><div class="feat-title">Onboarding</div><div class="feat-desc">4-slide animated intro (shown once), twinkling starfield, gradient accent per slide</div></div>
+  </div>
+</div>
+
+<!-- SECTION 2 -->
+<div class="section" id="s2">
+  <div class="section-header">
+    <div class="section-num" style="background:rgba(168,85,247,0.15);color:var(--violet)">2</div>
+    <div>
+      <div class="section-title">🛠️ Prerequisites</div>
+      <div style="font-size:13px;color:var(--text3)">Install these before doing anything else</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title">📦 Node.js 18+</div>
+    <div class="step-body">
+      Download from <a href="https://nodejs.org" target="_blank">nodejs.org</a> — get the LTS version (18 or 20). Verify with:
+      <pre>node --version   # should print v18.x or v20.x
+npm --version    # should print 9.x or 10.x</pre>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title">📱 Expo Go App (for preview)</div>
+    <div class="step-body">
+      Install <strong>Expo Go</strong> from the Google Play Store on your Android phone. You'll use this to preview the app instantly without building an APK. For the final APK you need the EAS build step below.
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title">🔧 Git (optional but recommended)</div>
+    <div class="step-body">
+      Useful for version control. Download from <a href="https://git-scm.com" target="_blank">git-scm.com</a>.
+    </div>
+  </div>
+
+  <div class="note">
+    <span class="note-icon">💡</span>
+    <strong>No Android Studio required!</strong> Expo Cloud Build (EAS) compiles the APK on Expo's servers — you never need to install Java, the Android SDK, or Android Studio.
+  </div>
+</div>
+
+<!-- SECTION 3 -->
+<div class="section" id="s3">
+  <div class="section-header">
+    <div class="section-num" style="background:rgba(125,211,252,0.15);color:var(--cyan)">3</div>
+    <div>
+      <div class="section-title">📂 Project Setup</div>
+      <div style="font-size:13px;color:var(--text3)">Unzip and understand the structure</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title">📦 Step 1 — Unzip the project</div>
+    <div class="step-body">
+      After downloading <code>OrbitalAndroid.zip</code>, unzip it to wherever you keep your projects:
+      <pre># macOS / Linux
+unzip OrbitalAndroid.zip -d ~/Projects/
+cd ~/Projects/OrbitalAndroid
+
+# Windows (PowerShell)
+Expand-Archive OrbitalAndroid.zip -DestinationPath C:\Projects\
+cd C:\Projects\OrbitalAndroid</pre>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title">🗂️ Step 2 — Understand the file structure</div>
+    <div class="step-body">
+      <div class="file-tree">
+<span class="ft-dir">OrbitalAndroid/</span>
+├── <span class="ft-file">App.tsx</span>             <span class="ft-comment">← entry point, onboarding gate, navigation</span>
+├── <span class="ft-file">app.json</span>            <span class="ft-comment">← Expo config, bundle ID, icons</span>
+├── <span class="ft-file">package.json</span>        <span class="ft-comment">← dependencies</span>
+├── <span class="ft-file">babel.config.js</span>     <span class="ft-comment">← required for Reanimated</span>
+├── <span class="ft-file">eas.json</span>            <span class="ft-comment">← build profiles (preview = APK)</span>
+├── <span class="ft-file">tsconfig.json</span>
+├── <span class="ft-dir">assets/</span>             <span class="ft-comment">← icon.png, adaptive-icon.png, splash</span>
+└── <span class="ft-dir">src/</span>
+    ├── <span class="ft-dir">theme/</span>            <span class="ft-comment">← Colors, Spacing, Radius (matches iOS)</span>
+    ├── <span class="ft-dir">models/</span>           <span class="ft-comment">← TypeScript interfaces + sample data</span>
+    ├── <span class="ft-dir">services/</span>         <span class="ft-comment">← ISSService, LaunchService, SatelliteService, StorageService</span>
+    ├── <span class="ft-dir">components/</span>       <span class="ft-comment">← GlassCard, Starfield, LiveBadge, FilterPill, StatusBadge</span>
+    ├── <span class="ft-dir">screens/</span>          <span class="ft-comment">← HomeScreen, LaunchesScreen, SatellitesScreen, SkyScreen, ProfileScreen, OnboardingScreen</span>
+    └── <span class="ft-dir">navigation/</span>       <span class="ft-comment">← TabNavigator with custom glass tab bar</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title">🖼️ Step 3 — Add app icons (required for build)</div>
+    <div class="step-body">
+      The build needs icon files in the <code>assets/</code> folder. Create or use any PNG for now:
+      <pre># Quick option — create placeholder icons using ImageMagick (if installed)
+convert -size 1024x1024 xc:#0a0e27 -fill "#00d4ff" -draw "circle 512,512 512,200" assets/icon.png
+convert -size 1024x1024 xc:#0a0e27 -fill "#00d4ff" -draw "circle 512,512 512,200" assets/adaptive-icon.png
+
+# OR simply copy any 1024×1024 PNG and name it:
+# assets/icon.png
+# assets/adaptive-icon.png</pre>
+      <div class="note"><span class="note-icon">💡</span> If you skip this, the build will use Expo's default icon. You can add real icons later without breaking anything.</div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 4 -->
+<div class="section" id="s4">
+  <div class="section-header">
+    <div class="section-num" style="background:rgba(52,211,153,0.15);color:var(--green)">4</div>
+    <div>
+      <div class="section-title">📥 Install Dependencies</div>
+      <div style="font-size:13px;color:var(--text3)">Install all npm packages</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title">⬇️ Run npm install</div>
+    <div class="step-body">
+      In your terminal, inside the OrbitalAndroid folder:
+      <pre>npm install</pre>
+      This will install all packages listed in <code>package.json</code> including:
+      <ul style="margin-top:10px;padding-left:20px;color:var(--text2);font-size:13px;line-height:2">
+        <li><span class="pill pill-blue">expo ~51</span> — core Expo SDK</li>
+        <li><span class="pill pill-violet">react-native-reanimated</span> — smooth animations</li>
+        <li><span class="pill pill-blue">expo-blur</span> — glass blur effect for tab bar</li>
+        <li><span class="pill pill-violet">expo-linear-gradient</span> — all gradient effects</li>
+        <li><span class="pill pill-green">@react-navigation/bottom-tabs</span> — tab navigation</li>
+        <li><span class="pill pill-blue">@react-native-async-storage</span> — persist favorites & settings</li>
+      </ul>
+      <div class="warn" style="margin-top:12px"><span class="note-icon">⚠️</span> If you see peer dependency warnings, that's normal. Continue as long as there are no <em>errors</em>.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title">👀 Optional: Preview in Expo Go first</div>
+    <div class="step-body">
+      Before building the APK, you can preview the app instantly on your phone using Expo Go:
+      <pre>npx expo start</pre>
+      A QR code will appear in the terminal. Scan it with the Expo Go app on your Android phone. The app will load over your local WiFi — <strong>no build step needed</strong>.
+      <div class="note"><span class="note-icon">💡</span> Your phone and computer must be on the same WiFi network. If it doesn't connect, try <code>npx expo start --tunnel</code> which routes through Expo's servers.</div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 5 -->
+<div class="section" id="s5">
+  <div class="section-header">
+    <div class="section-num" style="background:rgba(244,114,182,0.15);color:var(--pink)">5</div>
+    <div>
+      <div class="section-title">🔑 Expo Account & EAS CLI</div>
+      <div style="font-size:13px;color:var(--text3)">Set up cloud builds — free tier is enough</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title">👤 Step 1 — Create a free Expo account</div>
+    <div class="step-body">
+      Go to <a href="https://expo.dev" target="_blank">expo.dev</a> and sign up for a free account. No credit card needed for APK builds.
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title">🔧 Step 2 — Install EAS CLI</div>
+    <div class="step-body">
+      <pre>npm install -g eas-cli</pre>
+      Verify it installed:
+      <pre>eas --version   # should print 7.x or higher</pre>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title">🔐 Step 3 — Log in</div>
+    <div class="step-body">
+      <pre>eas login</pre>
+      Enter your Expo email and password when prompted.
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title">🆔 Step 4 — Link project to your account</div>
+    <div class="step-body">
+      <pre>eas build:configure</pre>
+      This will:
+      <ol style="padding-left:20px;color:var(--text2);font-size:13px;line-height:2;margin-top:8px">
+        <li>Ask if you want to create a new EAS project — say <strong>Yes</strong></li>
+        <li>Automatically update <code>app.json</code> with your project ID</li>
+        <li>Confirm the Android bundle ID (<code>app.elipseday.orbital</code>) — press Enter to keep it</li>
+      </ol>
+      <div class="note"><span class="note-icon">💡</span> The <code>eas.json</code> already has a <code>preview</code> profile configured to produce an <code>.apk</code> file (not an app bundle). This is what you need to sideload on your phone.</div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 6 -->
+<div class="section" id="s6">
+  <div class="section-header">
+    <div class="section-num" style="background:rgba(0,212,255,0.15);color:var(--blue)">6</div>
+    <div>
+      <div class="section-title">🏗️ Build the APK</div>
+      <div style="font-size:13px;color:var(--text3)">Cloud build — takes about 10–15 minutes</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title">🚀 Run the build command</div>
+    <div class="step-body">
+      <pre>eas build --platform android --profile preview</pre>
+      <ul style="margin-top:10px;padding-left:20px;color:var(--text2);font-size:13px;line-height:2">
+        <li>EAS will ask if you want to generate a new keystore — say <strong>Yes</strong> (first time only)</li>
+        <li>Your code is uploaded to Expo's cloud build servers</li>
+        <li>A build queue link appears in the terminal — you can open it in your browser to watch progress</li>
+        <li>Wait 10–15 minutes for the build to complete</li>
+      </ul>
+      <div class="warn"><span class="note-icon">⚠️</span> Free Expo accounts have a limited number of build minutes per month, but a single APK build uses only ~5 minutes — well within the free tier.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title">📥 Download the APK</div>
+    <div class="step-body">
+      When the build finishes, EAS will print a download URL in the terminal:
+      <pre>✔ Build finished.
+Download APK: https://expo.dev/artifacts/eas/xxxxxxxxxxxxxxxx.apk</pre>
+      Click the link or open <a href="https://expo.dev/accounts/[your-username]/projects/orbital/builds" target="_blank">expo.dev → your project → Builds</a> and download the <code>.apk</code> file.
+    </div>
+  </div>
+
+  <div class="success">
+    <span class="note-icon">✅</span>
+    <strong>Alternative: build locally (requires Android Studio)</strong><br>
+    If you have Android Studio and the Android SDK installed, you can build locally without cloud:
+    <pre style="margin-top:8px">eas build --platform android --profile preview --local</pre>
+    This is faster for iteration but requires a full Android dev environment setup.
+  </div>
+</div>
+
+<!-- SECTION 7 -->
+<div class="section" id="s7">
+  <div class="section-header">
+    <div class="section-num" style="background:rgba(52,211,153,0.15);color:var(--green)">7</div>
+    <div>
+      <div class="section-title">📲 Install on Your Android Phone</div>
+      <div style="font-size:13px;color:var(--text3)">Enable unknown sources and sideload the APK</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title">🔓 Step 1 — Enable "Install Unknown Apps"</div>
+    <div class="step-body">
+      Android blocks installs from outside the Play Store by default. Enable it:
+      <ol style="padding-left:20px;color:var(--text2);font-size:13px;line-height:2.2;margin-top:8px">
+        <li>Open <strong>Settings</strong> on your Android phone</li>
+        <li>Go to <strong>Apps</strong> → <strong>Special app access</strong> → <strong>Install unknown apps</strong></li>
+        <li>Find your browser (Chrome / Files app) and toggle <strong>"Allow from this source"</strong> to ON</li>
+      </ol>
+      <div class="note"><span class="note-icon">💡</span> On Samsung phones: Settings → Biometrics and security → Install unknown apps. On Pixel phones: Settings → Apps → Special app access → Install unknown apps.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title">📤 Step 2 — Transfer the APK to your phone</div>
+    <div class="step-body">
+      Several options:
+      <ul style="padding-left:20px;color:var(--text2);font-size:13px;line-height:2.2;margin-top:8px">
+        <li><strong>Direct download:</strong> Open the EAS download link directly in Chrome on your phone</li>
+        <li><strong>USB:</strong> Connect phone to computer, copy <code>Orbital.apk</code> to phone storage, open with Files app</li>
+        <li><strong>Google Drive:</strong> Upload APK to Drive, open Drive on phone, download and install</li>
+        <li><strong>ADB (developer option):</strong> <code>adb install Orbital.apk</code> with USB debugging enabled</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-title">🎯 Step 3 — Install and launch</div>
+    <div class="step-body">
+      Tap the downloaded <code>.apk</code> file in your notifications or Files app. Android will prompt you to install — tap <strong>Install</strong>. After install, tap <strong>Open</strong>. You'll see the 4-slide onboarding, then the full app!
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 8 -->
+<div class="section" id="s8">
+  <div class="section-header">
+    <div class="section-num" style="background:rgba(239,68,68,0.15);color:#ef4444">8</div>
+    <div>
+      <div class="section-title">🔧 Troubleshooting</div>
+      <div style="font-size:13px;color:var(--text3)">Common errors and their fixes</div>
+    </div>
+  </div>
+
+  <div class="troubleshoot">
+    <div class="ts-error">❌ "Unable to resolve module" errors after npm install</div>
+    <div class="ts-fix">Try clearing the cache: <code>npx expo start --clear</code> or delete <code>node_modules</code> and re-run <code>npm install</code></div>
+  </div>
+  <div class="troubleshoot">
+    <div class="ts-error">❌ "Project ID not found" when running eas build</div>
+    <div class="ts-fix">Run <code>eas build:configure</code> first to link the project to your Expo account. It updates <code>app.json</code> with your real project ID.</div>
+  </div>
+  <div class="troubleshoot">
+    <div class="ts-error">❌ Build fails with "Gradle build failed"</div>
+    <div class="ts-fix">Check the full build log on expo.dev. Most common cause is a missing or malformed <code>app.json</code> field. Make sure <code>android.package</code> is set to a valid reverse-domain ID like <code>app.elipseday.orbital</code>.</div>
+  </div>
+  <div class="troubleshoot">
+    <div class="ts-error">❌ "INSTALL_FAILED_TEST_ONLY" when installing APK</div>
+    <div class="ts-fix">Use <code>adb install -t Orbital.apk</code> if using ADB, or re-build with the <code>preview</code> profile (not <code>development</code>).</div>
+  </div>
+  <div class="troubleshoot">
+    <div class="ts-error">❌ App installs but crashes immediately</div>
+    <div class="ts-fix">Connect phone to computer with USB debugging enabled and run <code>adb logcat | grep -i "orbital\|react"</code> to see crash logs. Most common cause: missing assets (icon.png).</div>
+  </div>
+  <div class="troubleshoot">
+    <div class="ts-error">❌ "Network request failed" — no live data</div>
+    <div class="ts-fix">The app uses sample data as fallback if APIs are unreachable. Make sure your phone has internet access. CelesTrak and Launch Library 2 APIs are free but may rate-limit — the app handles this gracefully.</div>
+  </div>
+  <div class="troubleshoot">
+    <div class="ts-error">❌ Tab bar looks wrong / not blurred</div>
+    <div class="ts-fix"><code>expo-blur</code> may not work on all Android versions. On older Android the glass effect falls back to a semi-transparent background. This is expected and the nav still works fine.</div>
+  </div>
+
+  <div class="step" style="margin-top:20px">
+    <div class="step-title">📞 Get help</div>
+    <div class="step-body">
+      <ul style="padding-left:20px;color:var(--text2);font-size:13px;line-height:2.2">
+        <li><a href="https://docs.expo.dev/build/introduction/" target="_blank">Expo EAS Build docs</a></li>
+        <li><a href="https://discord.gg/expo" target="_blank">Expo Discord community</a></li>
+        <li><a href="https://expo.dev/eas" target="_blank">EAS dashboard — monitor your builds</a></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="final-box">
+  <div class="final-emoji">🚀</div>
+  <div class="final-title">You're ready to launch!</div>
+  <p style="color:var(--text2);font-size:15px;margin-bottom:20px;line-height:1.7">
+    Your Orbital Android app has all the same features as the iOS version —<br>glassmorphism design, live ISS tracking, launch countdowns, satellite explorer, favorites, onboarding, and more.
+  </p>
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+    <span class="pill pill-blue">📡 CelesTrak Live Data</span>
+    <span class="pill pill-violet">🚀 Launch Library 2</span>
+    <span class="pill pill-green">🛸 wheretheiss.at</span>
+    <span class="pill pill-blue">💾 AsyncStorage Persistence</span>
+    <span class="pill pill-violet">✨ 4-Slide Onboarding</span>
+    <span class="pill pill-green">❤️ Favorites System</span>
+  </div>
+</div>
+
+</div>
+
+<script>
+// Generate starfield
+const container = document.getElementById('stars');
+for (let i = 0; i < 150; i++) {
+  const star = document.createElement('div');
+  star.className = 'star';
+  const size = Math.random() * 2 + 0.5;
+  star.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;width:${size}px;height:${size}px;--lo:${(Math.random()*0.3+0.05).toFixed(2)};--hi:${(Math.random()*0.5+0.3).toFixed(2)};--dur:${(Math.random()*4+2).toFixed(1)}s;animation-delay:${(Math.random()*5).toFixed(1)}s`;
+  container.appendChild(star);
+}
+</script>
+</body>
+</html>
